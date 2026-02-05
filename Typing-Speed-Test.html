@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Speed Test</title>
+
+<style>
+  :root {
+    --bg: #0f172a;
+    --card: #111827;
+    --text: #ffffff;
+    --subtext: #94a3b8;
+    --primary: #3b82f6;
+    --correct: #22c55e;
+    --incorrect: #ef4444;
+    --cursor: #38bdf8;
+  }
+
+  body.light {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --subtext: #475569;
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: system-ui, sans-serif;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 720px;
+    background: var(--card);
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 20px 40px rgba(0,0,0,.4);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  .toggle {
+    cursor: pointer;
+    font-size: 18px;
+  }
+
+  .text-box {
+    background: rgba(0,0,0,.15);
+    padding: 20px;
+    border-radius: 10px;
+    margin: 20px 0;
+    line-height: 1.7;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .text-box span.correct { color: var(--correct); }
+  .text-box span.incorrect { color: var(--incorrect); }
+  .text-box span.cursor {
+    background: #10ff0e;
+    color: #000;
+    border-radius: 3px;
+  }
+
+  textarea {
+    width: 100%;
+    height: 120px;
+    border-radius: 10px;
+    border: none;
+    padding: 15px;
+    font-size: 16px;
+    resize: none;
+    outline: none;
+    margin-bottom: 20px;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+  }
+
+  button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Results screen */
+  .results {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.7);
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .results-box {
+    background: var(--card);
+    padding: 30px;
+    border-radius: 16px;
+    text-align: center;
+    width: 300px;
+  }
+
+  .results-box h2 {
+    margin-top: 0;
+  }
+  ol {
+  padding-left: 20px;
+  text-align: left;
+  }
+
+  ol li {
+  margin: 6px 0;
+  font-size: 14px;
+  }
+
+</style>
+</head>
+
+<body>
+<div class="container">
+  <header>
+    <h1>⌨️ Typing Test</h1>
+    <div class="toggle" onclick="toggleTheme()">🌙</div>
+  </header>
+
+  <div id="text" class="text-box"></div>
+
+  <textarea id="input" placeholder="Start typing..."></textarea>
+  <div class="results" id="leaderboard">
+  <div class="results-box">
+    <h2>🏆 Leaderboard</h2>
+    <ol id="leaderboardList"></ol>
+    <button onclick="closeLeaderboard()">Close</button>
+  </div>
+  </div>
+
+  <div class="stats">
+    <div>⏱ <span id="time">60</span>s</div>
+    <div>🚀 <span id="wpm">0</span> WPM</div>
+    <div>🎯 <span id="accuracy">100</span>%</div>
+  </div>
+
+  <button onclick="restart()">Restart</button>
+    <button onclick="showLeaderboard()">View Leaderboard</button>
+</div>
+
+<!-- Results -->
+<div class="results" id="results">
+  <div class="results-box">
+    <h2>📊 Results</h2>
+    <p>WPM: <b id="rWpm"></b></p>
+    <p>Accuracy: <b id="rAcc"></b>%</p>
+    <p>Characters: <b id="rChars"></b></p>
+    <button onclick="restart()">Try Again</button>
+  </div>
+  
+</div>
+
+<script>
+  const words = [
+    "ability","able","about","above","accept","according","account","across","action","activity",
+  "actually","address","administration","adult","affect","after","again","against","agency","agent",
+  "agree","agreement","ahead","allow","almost","alone","along","already","also","although",
+  "always","American","among","amount","analysis","animal","another","answer","anyone","anything",
+  "appear","apply","approach","area","argue","around","arrive","article","artist","assume",
+  "attack","attention","attorney","audience","author","authority","available","avoid","away","baby",
+  "back","bank","bar","base","beat","beautiful","because","become","before","begin",
+  "behavior","behind","believe","benefit","best","better","between","beyond","bill","billion",
+  "black","blood","blue","board","body","book","born","both","break","bring",
+  "brother","budget","build","building","business","call","camera","campaign","cancer","candidate",
+  "capital","care","career","carry","case","catch","cause","cell","center","central",
+  "century","certain","certainly","chair","challenge","chance","change","character","charge","check",
+  "child","choice","choose","church","citizen","city","civil","claim","class","clear",
+  "clearly","close","coach","cold","collection","college","color","come","commercial","common",
+  "community","company","compare","computer","concern","condition","conference","Congress","consider","consumer",
+  "contain","continue","control","cost","could","country","couple","course","court","cover",
+  "create","crime","cultural","culture","customer","dark","data","daughter","dead","deal",
+  "death","debate","decade","decide","decision","deep","defense","degree","Democrat","democratic",
+  "describe","design","despite","detail","determine","develop","development","difference","different","difficult",
+  "direction","director","discover","discuss","discussion","disease","doctor","door","down","draw",
+  "dream","drive","drop","drug","during","each","early","east","easy","economic",
+  "economy","edge","education","effect","effort","eight","either","election","employee","energy",
+  "enjoy","enough","enter","entire","environment","environmental","especially","establish","even","evening",
+  "event","ever","every","everybody","everyone","everything","evidence","exactly","example","executive",
+  "exist","expect","experience","expert","explain","eye","face","fact","factor","fail",
+  "fall","family","far","fast","father","fear","federal","feel","feeling","field",
+  "fight","figure","fill","film","final","finally","financial","find","fine","finger",
+  "finish","fire","firm","first","fish","five","floor","focus","follow","food",
+  "foot","force","foreign","forget","form","former","forward","four","free","friend",
+  "from","front","full","fund","future","game","garden","gas","general","generation",
+  "get","girl","give","glass","goal","good","government","great","green","ground",
+  "group","grow","growth","guess","gun","hair","half","hand","hang","happen",
+  "happy","hard","head","health","hear","heart","heat","heavy","help","herself",
+  "high","himself","history","hold","home","hope","hospital","hot","hotel","hour",
+  "house","however","huge","human","hundred","husband","idea","identify","image","imagine",
+  "impact","important","improve","include","including","increase","indeed","indicate","individual","industry",
+  "information","inside","instead","institution","interest","interesting","international","interview","into","investment",
+  "involve","issue","item","itself","job","join","just","keep","kid","kill",
+  "kind","kitchen","knowledge","land","language","large","last","late","later","laugh",
+  "law","lawyer","lead","leader","learn","least","leave","left","legal","less",
+  "letter","level","life","light","like","likely","line","list","listen","little",
+  "live","local","long","look","lose","loss","love","machine","magazine","main",
+  "maintain","major","majority","make","manage","management","manager","many","market","marriage",
+  "material","matter","maybe","mean","measure","media","medical","meet","meeting","member",
+  "memory","mention","message","method","middle","might","military","million","mind","minute",
+  "miss","mission","model","modern","moment","money","month","more","morning","most",
+  "mother","mouth","move","movement","movie","music","must","myself","name","nation",
+  "national","natural","nature","near","nearly","necessary","need","network","never","new",
+  "news","newspaper","next","nice","night","none","north","note","nothing","notice",
+  "number","occur","offer","office","officer","official","often","once","only","open",
+  "operation","opportunity","option","order","organization","other","others","outside","owner","page",
+  "pain","painting","paper","parent","part","participant","particular","particularly","partner","party",
+  "pass","past","patient","pattern","peace","people","perform","performance","perhaps","period",
+  "person","personal","phone","physical","pick","picture","piece","place","plan","plant",
+  "play","player","point","police","policy","political","politics","poor","popular","population",
+  "position","positive","possible","power","practice","prepare","present","president","pressure","pretty",
+  "prevent","price","private","probably","problem","process","produce","product","production","professional",
+  "professor","program","project","property","protect","prove","provide","public","pull","purpose",
+  "push","quality","question","quickly","quite","race","radio","raise","range","rate",
+  "rather","reach","read","ready","real","reality","realize","really","reason","receive",
+  "recent","recently","recognize","record","reduce","reflect","region","relate","relationship","religious",
+  "remain","remember","remove","report","represent","Republican","require","research","resource","respond",
+  "response","responsibility","rest","result","return","reveal","rich","right","risk","road",
+  "rock","role","room","rule","run","safe","same","save","scene","school",
+  "science","scientist","score","sea","season","seat","second","section","security","seek",
+  "seem","sell","send","senior","sense","series","serious","serve","service","seven",
+  "several","sexual","shake","share","shoot","short","shot","should","shoulder","show",
+  "side","sign","significant","similar","simple","simply","since","sing","single","sister",
+  "site","situation","six","size","skill","skin","small","smile","social","society",
+  "soldier","some","somebody","someone","something","sometimes","song","soon","sort","sound",
+  "source","south","space","speak","special","specific","speech","spend","sport","spring",
+  "staff","stage","stand","standard","star","start","state","statement","station","stay",
+  "step","still","stock","stop","store","story","strategy","street","strong","structure",
+  "student","study","stuff","style","subject","success","successful","suddenly","suffer","suggest",
+  "summer","support","sure","surface","system","table","take","talk","task","teach",
+  "teacher","team","technology","television","tell","ten","tend","term","test","thank",
+  "their","them","themselves","theory","there","these","thing","think","third","those",
+  "though","thought","thousand","threat","three","through","throughout","throw","time","today",
+  "together","tonight","total","tough","toward","town","trade","traditional","training","travel",
+  "treat","treatment","tree","trial","trip","trouble","true","truth","turn","type",
+  "under","understand","unit","until","upon","usually","value","various","very","victim",
+  "view","violence","visit","voice","vote","wait","walk","wall","want","war",
+  "watch","water","weapon","wear","week","weight","well","west","western","whatever",
+  "when","where","whether","which","while","white","whole","whose","wife","window",
+  "wish","within","without","woman","wonder","word","work","worker","world","worry",
+  "would","write","writer","wrong","yard","yeah","year","young","yourself",  "abandon","absolute","academic","accelerate","acceptance","accessible","accident","accomplish","accurate","achievement",
+  "acknowledge","acquire","adapt","additional","adequate","adjust","adjustment","admission","advance","advanced",
+  "advantage","adventure","advertising","advice","advise","aesthetic","affair","affordable","afraid","afternoon",
+  "afterward","aggressive","agriculture","aircraft","airline","airport","alarm","album","alcohol","alive",
+  "alliance","allocate","allowance","alternative","amazing","ambition","amendment","analysis","ancestor","ancient",
+  "anger","angle","anniversary","announce","annoy","annual","anticipate","anxiety","apartment","apologize",
+  "apparent","appeal","appoint","appointment","appreciate","approval","architecture","archive","argument","arise",
+  "armed","arrangement","arrest","arrival","artificial","ashamed","aside","aspect","assault","assemble",
+  "assembly","assess","assessment","asset","assist","assistance","associate","association","assumption","assure",
+  "athlete","atmosphere","attach","attempt","attract","attractive","attribute","auction","auditor","automatic",
+  "availability","average","award","awareness","balance","barrier","basement","basket","battery","battle",
+  "beach","behavioral","belong","beneath","beside","betray","bias","bicycle","biological","birthday",
+  "blanket","boundary","brain","brand","brave","bread","brief","brilliant","broad","broadcast",
+  "broader","browser","brutal","bubble","burden","cabinet","calculate","calendar","capable","capacity",
+  "capture","carbon","career","careful","carrier","category","celebrate","celebration","ceiling","chain",
+  "chairman","champion","championship","chaos","chapter","characteristic","charity","chemical","chest","childhood",
+  "chronic","cigarette","circuit","circumstance","civilian","clarify","classic","climate","clinical","closely",
+  "cluster","coalition","coastal","cognitive","collapse","collective","collector","combat","combination","combine",
+  "comfort","command","commander","commentary","commission","commit","commitment","communicate","communication","comparison",
+  "compete","competition","competitive","complain","complaint","complex","complicated","component","compose","composition",
+  "compound","comprehensive","compromise","concentrate","concentration","concept","concerned","concert","conclude","conclusion",
+  "concrete","conduct","confidence","confident","confirm","conflict","confusion","connect","connection","conscious",
+  "consequence","conservative","considerable","consistent","constant","construct","construction","consult","consultant","consume",
+  "consumption","contact","contemporary","content","contest","context","continuous","contract","contrast","contribute",
+  "contribution","controversy","convenient","convention","convert","convince","cooking","cooperate","coordinate","core",
+  "corporate","corporation","correct","correction","correlate","corruption","costly","council","counsel","counter",
+  "coverage","coward","craft","creativity","criminal","criteria","critical","criticism","critic","crossing",
+  "crowd","crucial","curious","currency","curtain","custom","damage","dangerous","database","deadline",
+  "dealer","debate","decisive","decline","decorate","decrease","dedicate","deeply","defeat","defensive",
+  "deficit","define","definitely","definition","deliver","delivery","demand","democracy","demonstrate","demonstration",
+  "density","department","dependent","depending","deploy","deposit","depression","derive","desert","designer",
+  "desirable","desperate","destination","destroy","destruction","detect","detector","devote","diagnose","diagnosis",
+  "dialogue","dimension","diplomatic","directly","disability","disabled","disagree","disappear","disaster","discipline",
+  "discount","discover","discrimination","display","dispute","distance","distinct","distinguish","distribute","distribution",
+  "district","diverse","diversity","dominant","dominate","donation","double","draft","dramatic","dramatically",
+  "driven","driver","duration","dynamic","eager","earnings","editor","educational","efficient","efficiency",
+  "elderly","elect","electric","electronic","elegant","elementary","eliminate","elite","embarrassed","embrace",
+  "emergency","emission","emotion","emotional","emphasis","emphasize","employ","employment","empower","enable",
+  "encounter","encourage","ending","endless","endorse","enemy","enforcement","engage","engagement","engine",
+  "engineer","engineering","enhance","enormous","enterprise","entertain","entertainment","enthusiasm","enthusiastic","entirely",
+  "entrance","entrepreneur","environmentalist","episode","equal","equality","equation","equipment","equivalent","error",
+  "escape","essential","establishment","estimate","ethical","ethics","evaluate","evaluation","evolution","evolve",
+  "exaggerate","examine","example","exceed","excellent","exception","exchange","excited","excitement","exclusive",
+  "execute","execution","exercise","exhibit","exhibition","expand","expansion","expense","expensive","expertise",
+  "explore","explosion","export","exposure","extend","extension","extensive","extent","external","extraordinary",
+  "extreme","facility","faculty","failure","fantasy","fashion","feasible","feedback","festival","fiction",
+  "filter","finance","finding","fiscal","fitness","flavor","flexible","flight","forecast","formal",
+  "formation","formula","fortune","framework","freedom","frequency","frequent","friendly","frustrated","frustration","function","fundamental","furthermore","gallery","gaming","gather","gear","gender","gene","generalize",
+  "genetic","genuine","gesture","global","glance","govern","governance","governing","graduation","graphic",
+  "graphics","gratitude","gravity","greatest","grocery","guidance","guideline","habitat","handle","harassment",
+  "hardware","harmful","headline","headquarters","healing","healthy","hearing","heavily","heritage","hierarchy",
+  "highlight","highly","historian","homeless","honest","honesty","honor","horizon","hormone","housing",
+  "humanity","humor","hypothesis","identical","identity","ideology","ignorance","illegal","illness","illusion",
+  "illustrate","illustration","imaginary","immigrant","immigration","immune","impactful","implementation","implication","import",
+  "importance","impression","impressive","incentive","incident","income","incorporate","independence","independent","index",
+  "indication","inequality","inevitable","infection","inflation","influence","inform","infrastructure","inhabit","initial",
+  "initiative","injury","innovation","innovative","input","inquiry","insight","inspection","inspiration","install",
+  "installation","instance","instant","instantly","institute","institutional","instruction","instructor","instrument","insurance",
+  "integrate","integration","integrity","intellectual","intelligence","intense","intensity","intent","interaction","interest",
+  "interface","internal","interpret","interpretation","interval","intervention","intimate","introduce","introduction","invent",
+  "invention","investment","investor","invisible","invitation","involve","involvement","isolate","isolated","issue",
+  "iteration","journal","journalism","journalist","judgment","judicial","junction","junior","justice","justify",
+  "keen","keyboard","kidnap","kingdom","knowledgeable","label","laboratory","landscape","largely","laser",
+  "latter","launch","layer","leadership","league","lean","learning","lecture","legend","legislation",
+  "legislative","legitimate","leisure","lengthy","lesson","liability","liberal","liberty","lifestyle","lifetime",
+  "likelihood","limitation","limited","linear","linguistic","liquid","literacy","literary","literature","logical",
+  "lonely","longstanding","loyal","loyalty","luxury","machine","magical","magnetic","magnitude","mainly",
+  "mainstream","maintenance","manufacture","manufacturer","manufacturing","margin","marine","marker","marketplace","marriage",
+  "mask","massive","master","match","mathematical","maturity","maximize","meaningful","measurement","mechanism",
+  "media","mediation","medical","medication","medieval","melody","membership","mental","mentor","merchant",
+  "metaphor","methodology","midnight","migration","milestone","mineral","minimal","minimize","ministry","minority",
+  "miracle","misery","missile","mission","mistake","moderate","modest","modify","monitor","motivation",
+  "motivational","movement","multiple","municipal","muscle","museum","mutual","mystery","narrative","nationwide",
+  "natural","navigation","nearby","necessity","negative","negotiate","negotiation","neighbor","networking","nevertheless",
+  "nomination","nominee","nonprofit","normality","notable","notion","nuclear","numerous","nutrition","objective",
+  "obligation","observation","observer","obstacle","occasional","occupation","occupy","offense","offensive","offering",
+  "officially","ongoing","opening","operate","operational","operator","opinion","opponent","opportunity","optimistic",
+  "option","oral","organic","organism","organizational","orientation","outcome","outdoor","outlet","outline",
+  "outlook","output","outside","overall","overcome","overlook","overnight","overwhelming","ownership","package",
+  "parameter","parental","participant","participation","partnership","passage","passion","passionate","patent","pathway",
+  "patience","peaceful","penalty","perceive","perception","permanent","permission","permit","persistent","personality",
+  "perspective","persuade","phase","phenomenon","philosophy","photograph","photography","phrase","physical","physician",
+  "pioneer","pipeline","platform","pleasant","pleasure","plenty","plural","poetry","polar","policy",
+  "politician","portfolio","portray","portion","portrait","potential","powerful","practical","precision","predict",
+  "prediction","preference","prejudice","preliminary","premise","premium","prepare","preserve","pressure","prestige",
+  "preventive","primary","principal","principle","priority","privacy","privilege","probability","productive","productivity",
+  "profile","progressive","prohibit","prominent","promotion","prompt","proper","proportion","proposal","prospect",
+  "prosperity","protective","protocol","psychology","publication","publisher","punishment","purchase","pursuit","qualification",
+  "qualified","qualitative","quantity","quarterly","questionnaire","radical","random","ranking","rational","reaction",
+  "readily","reasoning","rebuild","receiver","recognition","recommend","recovery","recruit","recruitment","regardless",
+  "regional","regulate","regulation","regulatory","reinforce","reject","relatively","reliable","relief","reluctant",
+  "remarkable","remedy","render","renewable","repair","replacement","reputation","requirement","residence","resident",
+  "resign","resistance","resolution","resolve","resource","respectively","respondent","restore","restriction","resume",
+  "retail","retain","retirement","revenue","reverse","revolution","reward","rhetoric","robust","romantic",
+  "routine","rural","sacred","satisfaction","scale","scenario","scholar","scholarship","scientific","screening",
+  "script","scrutiny","secure","segment","sensation","sensitive","sentiment","sequence","session","settlement",
+  "severe","shallow","shelter","shortage","significance","silent","simulation","simultaneously","skeptical","slavery",
+  "slogan","sophisticated","spatial","specialist","specify","speculation","spiritual","spokesperson","stability","stakeholder",
+  "statistical","steadily","stimulate","storage","strategic","strengthen","structural","substantial","substitute","subtle",
+  "succession","sufficient","summary","superior","supplement","supportive","suppose","suppress","surplus","surveillance",
+  "sustain","sustainable","symbol","syndrome","tactical","talent","target","technical","technique","temporary",
+  "tension","terminal","territory","testimony","textbook","therapeutic","thesis","thorough","threshold","tolerance",
+  "tolerate","tourism","tournament","toxic","traditionally","transaction","transformation","transition","translate","transmission",
+  "transparency","transport","trauma","treaty","tremendous","tribal","trigger","trillion","ultimate","uncertainty",
+  "undergo","underlying","undertake","unexpected","uniform","unify","unique","universal","unlike","unprecedented",
+  "upgrade","uphold","utility","utilize","vacant","valid","validation","variable","variation","vendor",
+  "venture","verdict","verify","version","veteran","viable","vibrant","victory","viewpoint","violate",
+  "violation","virtual","virtue","vocabulary","voluntary","vulnerable","welfare","workforce","workplace","worldwide",
+  "worship","worthwhile","yesterday","yield","youthful","abrupt","absorb","abstract","abundance","accuracy","activate","activation","adaptive","adequately","adjacent",
+  "administer","administrative","adolescent","advocate","aerospace","affection","aggregate","alignment","allocate","altitude",
+  "aluminum","ambassador","ambiguous","amplify","analytical","analyze","anonymous","anticipation","applause","applicable",
+  "approximate","architect","articulate","artwork","aspiration","astonishing","athletic","attendance","authentic","authorize",
+  "autonomy","backdrop","bandwidth","bankruptcy","baseline","beneficial","benchmark","biography","biotech","blueprint",
+  "boldly","bookmark","boundary","breakdown","breakthrough","briefly","broker","bulletin","bureaucracy","calculation",
+  "calibration","candidate","capability","catalyst","catalog","caution","cautious","celebrity","certificate","certify",
+  "challenging","charismatic","circulate","circulation","clarity","classification","collaborate","collaboration","collectively","collision",
+  "columnist","commerce","commercialize","commissioner","commodity","companion","compatible","compelling","compensate","compensation",
+  "competence","competent","compile","complement","completion","compliance","comply","composite","conception","conditional",
+  "configuration","confirmation","conform","confront","confrontation","congestion","conscience","consensus","consent","consolidate",
+  "constraint","constructive","consultation","consumption","contaminate","contemplate","contemporary","contingency","continuity","contractor",
+  "contradiction","contributor","convergence","conversion","convey","conviction","coordination","copyright","cornerstone","correspond",
+  "correspondence","credibility","credible","critically","cultivate","cultivation","curiosity","curriculum","customary","cybersecurity",
+  "database","daylight","decentralize","decisively","declaration","dedicated","deduction","default","deficiency","delegation",
+  "deliberate","delicate","delight","demographic","dependency","deployable","deprivation","descriptive","designate","desirable",
+  "destructive","detective","detention","deteriorate","devastating","developer","developmental","diagnostic","differentiate","diffuse",
+  "digital","diligent","diminish","diplomacy","disclosure","disconnect","discourse","discretion","dismiss","dispatch",
+  "displacement","disposal","disrupt","disruption","distinctive","distortion","dividend","documentation","dominance","donor",
+  "dramatically","driving","durability","ecological","economist","ecosystem","editorial","efficacy","efficiently","elastic",
+  "electoral","eligibility","elusive","embedded","empirical","enact","endurance","enrich","enrollment","enterprise",
+  "enthusiast","entrepreneurial","epidemic","equality","equilibrium","equity","escalate","essentially","established","estimate",
+  "eternal","ethnicity","evaluate","evident","evolutionary","excess","excessive","exclusion","exclusive","exemplary",
+  "exhaust","expenditure","experimental","expert","explicit","exploit","exploration","exponential","extraction","fabricate",
+  "facilitate","fairness","familiarity","feasible","fertile","fidelity","financially","flexibility","fluctuate","forecasting",
+  "formidable","formulation","fraction","fragment","framework","franchise","frequently","fulfillment","functional","fundraising",
+  "further","generosity","genomics","governor","gradual","graphical","groundwork","guidance","harmonize","hazardous",
+  "healthcare","heritage","holistic","hospitality","hypothetical","identification","ideological","illustrative","imminent","implement",
+  "incentivize","inclusive","incremental","indigenous","indirect","indispensable","industrialize","inefficient","inevitable","informative",
+  "inherent","initiate","innovator","insightful","inspect","installation","instinct","institutionalize","insufficient","integrated",
+  "intellectualize","interdisciplinary","intermediate","interpretive","intersection","intervene","intuitive","invalidate","inventory","investigate",
+  "invisible","invocation","irreversible","judiciary","jurisdiction","justification","landmark","legitimate","liberation","lifecycle",
+  "likewise","limitation","lineage","logistics","longevity","lucrative","machinery","magistrate","mainframe","malfunction",
+  "mandate","manipulate","manufactured","margin","marketable","masterpiece","maturity","mechanical","mediator","memorandum",
+  "metropolitan","microphone","migration","minimalist","misconduct","misleading","mitigate","mobilize","moderation","modernization",
+  "monetary","monopoly","mortality","motivate","multimedia","municipality","narration","nationhood","neglect","negligent",
+  "nonetheless","noteworthy","nourish","nutritionist","objective","obscure","operable","operating","optimize","orchestrate",
+  "organizational","outreach","oversee","ownership","paradigm","parameter","participatory","pathogen","performance","peripheral",
+  "permissible","persist","personnel","persuasive","phenomenal","philosophical","plausible","pollution","portfolio","precedent",
+  "precision","predecessor","preference","prevalent","preventive","prioritize","probable","proactive","procurement","proficiency",
+  "programming","projection","promotional","proposition","prospective","protocol","provincial","qualitative","quantify","questionable",
+  "radiation","rationalize","readiness","realignment","reassure","rebalance","rebuild","recipient","reconcile","reconfigure",
+  "redundant","referendum","refinement","rehabilitate","reintegration","reliance","remark","renewal","reorganize","replicate",
+  "reposition","representative","resilience","resilient","resolution","resourceful","responsiveness","restoration","restrain","retrospective",
+  "reusable","revitalize","risky","roadmap","safeguard","sanction","scalable","scenario","segmentation","selective",
+  "seminar","sensitivity","sentinel","shortcoming","signatory","simplify","simulation","simulator","skeletal","sovereignty",
+  "specialized","specify","spectrum","stimulation","strategist","streamline","subordinate","subscriber","successor","supervision",
+  "supplementary","suppress","surgical","surge","survivor","suspension","symbolic","synergy","systematic","tangible",
+  "technological","terminology","theoretical","thermodynamics","threshold","tolerance","topology","toxicology","traceable","trajectory",
+  "transformative","transitional","transnational","turbulence","ultimate","unify","utilitarian","utilization","validity","valuation",
+  "variance","verification","versatile","viability","vocation","volatility","volunteerism","vulnerability","warehousing","widespread",
+  "withdrawal","workload","workshop","worldview","youthfulness","zealous"
+  ];
+
+  const textEl = document.getElementById("text");
+  const input = document.getElementById("input");
+  const timeEl = document.getElementById("time");
+  const wpmEl = document.getElementById("wpm");
+  const accEl = document.getElementById("accuracy");
+  const results = document.getElementById("results");
+
+  let time = 60;
+  let timer;
+  let started = false;
+
+  function loadText(wordCount = 80){
+    textEl.innerHTML = "";
+    let generatedText = [];
+    for (let i = 0; i < wordCount; i++){
+      const randomWord = words[Math.floor(Math.random() * words.length)];
+      generatedText.push(randomWord);
+    }
+    const finalText = generatedText.join(" ");
+    finalText.split("").forEach (char => {
+      const span = document.createElement("span");
+      span.innerText = char;
+      textEl.appendChild(span);
+    });
+    textEl.firstChild.classList.add("cursor");
+  }
+
+  input.addEventListener("input", () => {
+    if (!started) startTimer();
+
+    const chars = textEl.querySelectorAll("span");
+    const typed = input.value.split("");
+    let correct = 0;
+
+    chars.forEach((char, i) => {
+      char.classList.remove("cursor");
+
+      if (typed[i] == null) {
+        char.classList.remove("correct", "incorrect");
+      } else if (typed[i] === char.innerText) {
+        char.classList.add("correct");
+        correct++;
+      } else {
+        char.classList.add("incorrect");
+      }
+    });
+
+    if (chars[typed.length]) chars[typed.length].classList.add("cursor");
+
+    const minutes = (60 - time) / 60;
+    wpmEl.innerText = minutes > 0 ? Math.round((correct / 5) / minutes) : 0;
+    accEl.innerText = Math.round((correct / typed.length) * 100) || 100;
+  });
+
+  function startTimer() {
+    started = true;
+    timer = setInterval(() => {
+      time--;
+      timeEl.innerText = time;
+      if (time === 0) endTest();
+    }, 1000);
+  }
+
+  function endTest() {
+    clearInterval(timer);
+    input.disabled = true;
+    results.style.display = "flex";
+    rWpm.innerText = wpmEl.innerText;
+    rAcc.innerText = accEl.innerText;
+    rChars.innerText = input.value.length;
+  }
+
+  function restart() {
+    clearInterval(timer);
+    time = 60;
+    started = false;
+    input.value = "";
+    input.disabled = false;
+    timeEl.innerText = time;
+    wpmEl.innerText = 0;
+    accEl.innerText = 100;
+    results.style.display = "none";
+    loadText();
+  }
+
+  function toggleTheme() {
+    document.body.classList.toggle("light");
+  }
+  window.onload = function() {
+    document.getElementById("input").focus();
+};
+const leaderboardEl = document.getElementById("leaderboard");
+const leaderboardList = document.getElementById("leaderboardList");
+
+function saveScore(wpm, accuracy, chars) {
+  const score = {
+    wpm,
+    accuracy,
+    chars,
+    date: new Date().toLocaleDateString()
+  };
+
+  let scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+  scores.push(score);
+
+  scores.sort((a, b) => b.wpm - a.wpm);
+  scores = scores.slice(0, 10);
+
+  localStorage.setItem("leaderboard", JSON.stringify(scores));
+}
+
+function showLeaderboard() {
+  leaderboardList.innerHTML = "";
+  const scores = JSON.parse(localStorage.getItem("leaderboard")) || [];
+
+  scores.forEach((s, i) => {
+    const li = document.createElement("li");
+    li.innerText = `#${i + 1} — ${s.wpm} WPM | ${s.accuracy}% | ${s.date}`;
+    leaderboardList.appendChild(li);
+  });
+
+  leaderboardEl.style.display = "flex";
+}
+
+function closeLeaderboard() {
+  leaderboardEl.style.display = "none";
+}
+function endTest() {
+  clearInterval(timer);
+  input.disabled = true;
+  results.style.display = "flex";
+
+  const finalWpm = parseInt(wpmEl.innerText);
+  const finalAcc = parseInt(accEl.innerText);
+  const chars = input.value.length;
+
+  rWpm.innerText = finalWpm;
+  rAcc.innerText = finalAcc;
+  rChars.innerText = chars;
+
+  saveScore(finalWpm, finalAcc, chars);
+}
+
+  loadText();
+</script>
+</body>
+</html>
